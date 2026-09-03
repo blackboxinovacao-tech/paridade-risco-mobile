@@ -9,8 +9,10 @@ services:
     container_name: paridade-risco-v2-api
     restart: unless-stopped
     env_file:
-      # Reuse the existing production configuration without changing it.
-      - /opt/paridade-risco-mobile/.env
+      # The existing production .env is copied into the managed workspace
+      # after the initial Git sync, without changing the original file.
+      - path: .env
+        required: false
     environment:
       NODE_ENV: production
     command: ["node", "apps/api/server.js"]
