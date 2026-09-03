@@ -1,0 +1,59 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      args:
+        DATABASE_URL: postgresql://paridade:build-only@postgres:5432/paridaderisco
+    image: paridade-risco-api:gitops-canary
+    container_name: paridade-risco-v2-api
+    restart: unless-stopped
+    env_file:
+      # Reuse the existing production configuration without changing it.
+      - /opt/paridade-risco-mobile/.env
+    environment:
+      NODE_ENV: production
+    command: ["node", "apps/api/server.js"]
+    ports:
+      - "3003:3000"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - npm_default
+      - paridade-risco-v2-gitops
+
+  remote-mcp:
+    build:
+      context: .
+      dockerfile: apps/remote-mcp/Dockerfile
+    image: paridade-risco-remote-mcp:gitops-canary
+    container_name: paridade-risco-v2-remote-mcp
+    restart: unless-stopped
+    ports:
+      - "3051:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      PARIDADE_API_URL: http://api:3000
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - npm_default
+      - paridade-risco-v2-gitops
+
+networks:
+  npm_default:
+    external: true
+  paridade-risco-v2-gitops:
+    name: paridade-risco-v2-gitops
