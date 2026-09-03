@@ -31,11 +31,26 @@ services:
     container_name: paridade-risco-telegram-bot
     restart: unless-stopped
     env_file:
-      - ./code/packages/telegram-bot/.env
+      # The deploy workflow creates this file in the remote code directory.
+      - path: ./code/packages/telegram-bot/.env
+        required: false
     environment:
       API_URL: http://app:3000
       POLL_INTERVAL: "2000"
       TELEGRAM_S2S_SECRET: ${TELEGRAM_S2S_SECRET}
+    command:
+      - sh
+      - -c
+      - |
+        if [ -z "$${TELEGRAM_BOT_TOKEN:-}" ]; then
+          echo "telegram-bot: TELEGRAM_BOT_TOKEN is required; configure it in the env file or environment (see packages/telegram-bot/.env.example)"
+          exit 1
+        fi
+        if [ -z "$${TELEGRAM_S2S_SECRET:-}" ] || [ "$${#TELEGRAM_S2S_SECRET}" -lt 32 ]; then
+          echo "telegram-bot: TELEGRAM_S2S_SECRET must contain at least 32 characters"
+          exit 1
+        fi
+        exec node src/bot.mjs
     depends_on:
       app:
         condition: service_healthy
