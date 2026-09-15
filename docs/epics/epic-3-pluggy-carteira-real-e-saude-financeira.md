@@ -84,11 +84,11 @@ Pluggy API
 | [3.17](../stories/3.17.pluggy-financial-health-ui.story.md) | Painel de saúde financeira Pluggy | High | Done | 3.9, 3.10, 3.16 |
 | [3.18](../stories/3.18.pluggy-connection-lifecycle.story.md) | Ciclo de vida e reautorização Pluggy | High | Done | 3.5, 3.17 |
 | [3.19](../stories/3.19.pluggy-webhook-observability.story.md) | Observabilidade e reprocessamento de eventos Pluggy | High | Done | 3.5, 3.18 |
-| [3.20](../stories/3.20.pluggy-public-webhook-activation.story.md) | Ativação operacional do webhook Pluggy | Medium | Pending — necessary | 3.5, 3.19 |
+| [3.20](../stories/3.20.pluggy-public-webhook-activation.story.md) | Ativação operacional do webhook Pluggy | Medium | In Progress — item event E2E pending | 3.5, 3.19 |
 
 ## Revalidação AIOX — 2026-08-25
 
-O `@sm` e o `@po` confirmaram que as Stories 3.1 e 3.2 estavam com frontmatter desatualizado; ambas têm gates e smoke aprovados e foram reconciliadas para `Done`. A Story 3.11 permanece como registro histórico, mas o conceito de migração foi supersedido pela Story 5.6 (ativação de fonte). A única pendência necessária do Epic é a Story 3.20: publicar o endpoint HTTPS, cadastrar o webhook no Dashboard Pluggy e validar um evento real do Sandbox.
+O `@sm` e o `@po` confirmaram que as Stories 3.1 e 3.2 estavam com frontmatter desatualizado; ambas têm gates e smoke aprovados e foram reconciliadas para `Done`. A Story 3.11 permanece como registro histórico, mas o conceito de migração foi supersedido pela Story 5.6 (ativação de fonte). Em 2026-09-15, a documentação da Story 3.20 foi reconciliada com o runtime: endpoint público, webhook e worker estão ativos, e o scheduler de fallback foi restaurado. A pendência remanescente é validar um evento financeiro real `item/updated` ou de transação ponta a ponta.
 
 ## First vertical slice
 
@@ -160,3 +160,4 @@ As stories de integração também terão testes com fetch mockado, fixtures san
 - 2026-08-04: Story 3.17 concluída com painel autenticado de saúde financeira, cartões, obrigações, fluxo de caixa, empréstimos e alertas explicáveis.
 - 2026-08-04: Stories 3.18 e 3.19 concluídas com ciclo de vida de conexão, orientação de reautorização, observabilidade de eventos e retry controlado.
 - 2026-08-04: Story 3.20 registrada como pendência para ativação do webhook em URL HTTPS pública e cadastro no Dashboard Pluggy.
+- 2026-09-15: runtime reconciliado; endpoint/webhook públicos confirmados, `pluggy-scheduler` restaurado na Hetzner e pendência reduzida à validação E2E de evento financeiro real.

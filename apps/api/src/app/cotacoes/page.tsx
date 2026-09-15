@@ -120,7 +120,7 @@ export default function CotacoesPage() {
               <strong style={styles.liveStatusTitle}>
                 {isRefreshing ? "Recarregando snapshot..." : "Monitoramento automático ativo"}
               </strong>
-              <span style={styles.liveStatusText}>Consulta a cada 7 minutos durante o pregão, com captura final às 17:30.</span>
+              <span style={styles.liveStatusText}>Consulta a cada 8 minutos durante o pregão, com captura final às 17:30.</span>
               {lastRefreshAt ? (
                 <span style={styles.reloadStatus}>Visualização recarregada em {formatDateTime(lastRefreshAt.toISOString())}</span>
               ) : null}

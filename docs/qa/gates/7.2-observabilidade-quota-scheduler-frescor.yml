@@ -1,3 +1,5 @@
+# Registro histórico da revisão de 2026-08-25. A cadência vigente desde
+# 2026-09-15 é 8 minutos; consultar a Story 7.2 e o runbook de release.
 schema: 1
 story: '7.2'
 story_title: 'Observar quota, scheduler e frescor Pluggy'

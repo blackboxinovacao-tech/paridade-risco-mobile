@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { monthlyCallEstimate, STRATEGIC_ETF_TICKERS } from "./market-data";
+import { monthlyCallEstimate, STRATEGIC_ETF_TICKERS, STRATEGIC_QUOTE_INTERVAL_MINUTES } from "./market-data";
 
 /**
  * Operational events intentionally use an allow-list of primitive values and
@@ -77,7 +77,7 @@ export function buildQuoteQuotaSnapshot(input: {
   const monthlyQuota = Math.max(0, Math.floor(input.monthlyQuota ?? 15_000));
   const observedCalls = Math.max(0, Math.floor(input.observedCalls));
   const tradingDays = Math.max(1, Math.floor(input.tradingDays ?? 25));
-  const intervalMinutes = Math.max(1, Math.floor(input.intervalMinutes ?? 7));
+  const intervalMinutes = Math.max(1, Math.floor(input.intervalMinutes ?? STRATEGIC_QUOTE_INTERVAL_MINUTES));
   const tickers = Math.max(1, Math.floor(input.tickers ?? STRATEGIC_ETF_TICKERS.length));
   const estimatedCalls = monthlyCallEstimate({ tickers, tradingDays, intervalMinutes });
   const remainingCalls = monthlyQuota - observedCalls;

@@ -4,7 +4,14 @@ import "dotenv/config";
 import cron from "node-cron";
 
 import { getFinancialDataFetcher } from "../lib/financialDataFetcher";
-import { getStrategicEtfTickersForSchedule, isB3FinalCaptureWindow, isB3TradingSession, monthlyCallEstimate, STRATEGIC_ETF_TICKERS } from "../lib/market-data";
+import {
+  getStrategicEtfTickersForSchedule,
+  isB3FinalCaptureWindow,
+  isB3TradingSession,
+  monthlyCallEstimate,
+  STRATEGIC_ETF_TICKERS,
+  STRATEGIC_QUOTE_INTERVAL_MINUTES,
+} from "../lib/market-data";
 import {
   buildQuoteQuotaSnapshot,
   classifyPluggyOperationalError,
@@ -13,7 +20,7 @@ import {
   logOperationalEvent,
 } from "../lib/operational-observability";
 
-const CRON_QUOTES = process.env.PRICE_SCHEDULER_CRON_QUOTES ?? "*/7 10-16 * * 1-5";
+const CRON_QUOTES = process.env.PRICE_SCHEDULER_CRON_QUOTES ?? `*/${STRATEGIC_QUOTE_INTERVAL_MINUTES} 10-16 * * 1-5`;
 const CRON_FINAL_CAPTURE = process.env.PRICE_SCHEDULER_CRON_FINAL_CAPTURE ?? "30 17 * * 1-5";
 const TIMEZONE = process.env.PRICE_SCHEDULER_TIMEZONE ?? "America/Sao_Paulo";
 
@@ -47,7 +54,7 @@ async function executeStrategicUpdate(
       trigger: reason,
       universe: tickers,
       planned: tickers.length,
-      intervalMinutes: 7,
+      intervalMinutes: STRATEGIC_QUOTE_INTERVAL_MINUTES,
     });
     const fetcher = await getFinancialDataFetcher();
     const result = await fetcher.updateStrategicQuotes(new Date(), tickers);
@@ -109,14 +116,14 @@ function scheduleJobs(): void {
   const quota = Number(process.env.PRICE_SCHEDULER_MONTHLY_QUOTA ?? 15_000);
   const estimate22 = monthlyCallEstimate();
   const estimate25 = monthlyCallEstimate({ tradingDays: 25 });
-  console.log(`[scheduler] monthly quote budget: quota=${quota}, planned22=${estimate22}, planned25=${estimate25}, margin25=${quota - estimate25}, intervalMinutes=7, retries=0`);
+  console.log(`[scheduler] monthly quote budget: quota=${quota}, planned22=${estimate22}, planned25=${estimate25}, margin25=${quota - estimate25}, intervalMinutes=${STRATEGIC_QUOTE_INTERVAL_MINUTES}, retries=0`);
   logOperationalEvent("quote_scheduler_started", {
     scheduler: "prices",
     sessionCron: CRON_QUOTES,
     finalCaptureCron: CRON_FINAL_CAPTURE,
     timezone: TIMEZONE,
     universe: STRATEGIC_ETF_TICKERS,
-    intervalMinutes: 7,
+    intervalMinutes: STRATEGIC_QUOTE_INTERVAL_MINUTES,
   });
   logOperationalEvent("quote_quota_projection", {
     scheduler: "prices",

@@ -46,13 +46,13 @@
       "@hono/node-server": "1.19.17"
     },
     "ajv": {
-      "fast-uri": "3.1.5"
+      "fast-uri": "3.1.8"
     },
     "express-rate-limit": {
       "ip-address": "10.5.0"
     },
     "glob": {
-      "brace-expansion": "5.0.9"
+      "brace-expansion": "5.0.12"
     },
     "esbuild": "0.25.12",
     "tsx": {

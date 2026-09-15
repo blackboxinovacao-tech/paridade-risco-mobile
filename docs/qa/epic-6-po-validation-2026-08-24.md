@@ -5,6 +5,8 @@
 **Decisão:** GO para desenvolvimento  
 **Escopo:** Epic 6, stories 6.1–6.5
 
+> Registro histórico: esta validação documenta a decisão tomada em 2026-08-24. Em 2026-09-15, a cadência vigente foi reconciliada em 8 minutos, com projeções de 11.088 chamadas em 22 pregões e 12.600 em 25; consultar a Story 6.1 e o runbook de release para o contrato atual.
+
 ## Decisões ratificadas
 
 - Universo de cotações: exatamente 9 ETFs — `B5P211`, `BOVA11`, `DOLA11`, `FIXA11`, `IB5M11`, `IMAB11`, `IRFM11`, `LFTS11` e `XFIX11`.

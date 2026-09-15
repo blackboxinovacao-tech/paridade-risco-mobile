@@ -11,7 +11,7 @@ Consolidar a base operacional do Epic 6 para que frescor, quota, erros de sincro
 
 ## Contexto
 
-O produto já opera com 9 ETFs, scheduler de 7 minutos, Pluggy como fonte operacional de contas, posições, transações e empréstimos, webhook imediato com fallback de 30 minutos e rebalanceamento acionável. O próximo ciclo deve reduzir incerteza operacional e melhorar a leitura da próxima decisão financeira.
+O produto já opera com 9 ETFs, scheduler de 8 minutos, Pluggy como fonte operacional de contas, posições, transações e empréstimos, webhook imediato com fallback de 30 minutos e rebalanceamento acionável. O próximo ciclo deve reduzir incerteza operacional e melhorar a leitura da próxima decisão financeira.
 
 ## Escopo proposto
 

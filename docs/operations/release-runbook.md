@@ -13,6 +13,8 @@ Antes de abrir o PR:
 
 O merge só ocorre com os checks obrigatórios do PR verdes. O workflow de deploy também executa os gates de qualidade antes de construir ou promover a imagem.
 
+Para o contrato específico de webhook, fallback e runtime Pluggy, consultar [`docs/operations/pluggy-sync-runtime.md`](./pluggy-sync-runtime.md).
+
 ## 2. Promoção controlada
 
 1. Criar branch `codex/<epic>-<story>`, implementar e registrar a File List na story.
@@ -20,6 +22,14 @@ O merge só ocorre com os checks obrigatórios do PR verdes. O workflow de deplo
 3. Aguardar `Chromium smoke + critical flows`, CodeRabbit e os gates de qualidade.
 4. Fazer merge pelo PR. O push em `master` inicia `.github/workflows/deploy-api.yml`.
 5. O deploy faz `git pull --ff-only`, constrói API/bot, sobe Compose, executa migrações, verifica API/bot e publica o remote MCP. Não usar `--force`, `reset --hard` ou alteração destrutiva de volume.
+
+### 2.1. Gate de topologia e divergência
+
+O workflow usa o Compose persistido em `/opt/paridade-risco-mobile/docker-compose.yml`; ele não copia automaticamente `apps/api/docker-compose.hetzner.yml` para esse caminho. Portanto, o manifesto versionado descreve a topologia esperada, mas o runtime da Hetzner deve ser conferido separadamente antes e depois do deploy.
+
+O release deve ser abortado se a topologia efetiva não contiver `app`, `price-scheduler`, `pluggy-scheduler`, `pluggy-webhook-worker` e `telegram-bot`. A presença no YAML não basta: `docker ps`, `docker inspect`, logs de inicialização e ausência de restart loop são evidências obrigatórias.
+
+**Estado reconciliado em 2026-09-15:** o cron carregado em produção, o código, o manifesto versionado, os testes e a documentação usam `*/8 10-16 * * 1-5`. Como o runtime já operava nessa cadência, a reconciliação não exigiu restart do `price-scheduler`. Os novos valores de projeção nos logs (`11088`/`12600`/`2400`) passam a ser exigidos a partir do primeiro deploy da versão reconciliada.
 
 ## 3. Smoke pós-deploy
 
@@ -31,20 +41,20 @@ Registrar data, SHA, IDs dos workflows e resultado, sem copiar headers ou payloa
 | Autenticação | login autenticado e sessão válida no E2E | cookie/token exposto ou login quebrado |
 | Resumo/cesta | resumo, cesta ativa e perfil carregam | erro 5xx ou cesta inconsistente |
 | Cotações | ativos retornam os 9 tickers canônicos | ticker fora da lista ou preço indisponível sem aviso |
-| Scheduler | logs mostram `*/7 10-16`, captura `30 17`, timezone `America/Sao_Paulo`, `planned22=12474`, `planned25=14175`, `margin25=825` | cadência diferente, retries não contabilizados ou margem negativa |
-| Pluggy | conexão, projeção/saúde e frescor carregam; webhook/fallback aparecem nos logs | estado stale sem aviso, duplicação ou segredo em log |
+| Scheduler | logs mostram `*/8 10-16`, captura `30 17`, timezone `America/Sao_Paulo`, `planned22=11088`, `planned25=12600`, `margin25=2400` | cadência diferente, retries não contabilizados ou margem negativa |
+| Pluggy | conexão, projeção/saúde e frescor carregam; webhook acionável e fallback aparecem nos logs; `pluggy_sync_runs` tem sucesso recente | apenas evento `connector/status_updated`, estado stale sem aviso, serviço ausente, duplicação ou segredo em log |
 | CRUD manual | POST/PUT/DELETE de transação retornam `410` e `MANUAL_TRANSACTIONS_DISABLED`; GET técnico continua disponível | qualquer mutação aceita |
-| Serviços | `docker compose ps` sem restart loop; API, scheduler, worker, bot e MCP saudáveis | serviço reiniciando ou healthcheck falho |
+| Serviços | runtime contém `app`, `price-scheduler`, `pluggy-scheduler`, `pluggy-webhook-worker` e `telegram-bot`, sem restart loop; MCP saudável | serviço obrigatório ausente, reiniciando ou com healthcheck falho |
 
 Para o smoke determinístico, executar `npm run e2e:gate`. Para inspeção local, usar `docker compose ps`, `docker compose logs --since=10m price-scheduler pluggy-scheduler pluggy-webhook-worker api` e remover/ocultar qualquer valor sensível antes de anexar a evidência.
 
 ## 4. Quota e capacidade
 
-O orçamento mensal de cotações é 15.000 chamadas. A configuração aprovada usa 9 ETFs, intervalo de 7 minutos e uma captura final diária:
+O orçamento mensal de cotações é 15.000 chamadas. A configuração aprovada usa 9 ETFs, intervalo de 8 minutos, 55 ciclos intradiários efetivos até 16:55 e uma captura final diária:
 
-- 12.474 chamadas estimadas em 22 pregões;
-- 14.175 chamadas estimadas em 25 pregões;
-- margem máxima planejada: 825 chamadas, antes de retries.
+- 11.088 chamadas estimadas em 22 pregões;
+- 12.600 chamadas estimadas em 25 pregões;
+- margem máxima planejada: 2.400 chamadas, antes de retries.
 
 O log do `price-scheduler` deve ser conferido a cada release. Para até 20 conexões Pluggy, confirmar que o fallback mantém skip por item fresco, coalescência/lock e contadores de `planned`, `executed`, `skipped`, `succeeded` e `failed`. Quota próxima, sync duplicado ou crescimento de stale exige abortar a promoção e abrir incidente.
 

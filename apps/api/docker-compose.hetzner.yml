@@ -3,6 +3,9 @@ services:
     image: paridade-risco-api:latest
     container_name: paridade-risco-api
     restart: unless-stopped
+    env_file:
+      - path: ./.env
+        required: false
     expose:
       - "3000"
     environment:
@@ -22,6 +25,68 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
+    networks:
+      - paridade-risco-network
+      - npm_default
+
+  price-scheduler:
+    image: paridade-risco-api:latest
+    container_name: paridade-risco-price-scheduler
+    restart: unless-stopped
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      NODE_ENV: production
+      PRICE_SCHEDULER_CRON_QUOTES: ${PRICE_SCHEDULER_CRON_QUOTES:-*/8 10-16 * * 1-5}
+      PRICE_SCHEDULER_CRON_FINAL_CAPTURE: ${PRICE_SCHEDULER_CRON_FINAL_CAPTURE:-30 17 * * 1-5}
+      PRICE_SCHEDULER_TIMEZONE: ${PRICE_SCHEDULER_TIMEZONE:-America/Sao_Paulo}
+    working_dir: /app/apps/api
+    command: sh -c "npx tsx src/scripts/price-scheduler.ts --run-on-start"
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - paridade-risco-network
+      - npm_default
+
+  pluggy-scheduler:
+    image: paridade-risco-api:latest
+    container_name: paridade-risco-pluggy-scheduler
+    restart: unless-stopped
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      NODE_ENV: production
+      PLUGGY_SYNC_CRON: ${PLUGGY_SYNC_CRON:-*/30 * * * *}
+      PLUGGY_SYNC_TIMEZONE: ${PLUGGY_SYNC_TIMEZONE:-America/Sao_Paulo}
+      PLUGGY_SYNC_RUN_ON_START: ${PLUGGY_SYNC_RUN_ON_START:-false}
+    working_dir: /app/apps/api
+    command: sh -c "npx tsx src/scripts/pluggy-scheduler.ts"
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - paridade-risco-network
+      - npm_default
+
+  pluggy-webhook-worker:
+    image: paridade-risco-api:latest
+    container_name: paridade-risco-pluggy-webhook-worker
+    restart: unless-stopped
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      NODE_ENV: production
+      PLUGGY_WEBHOOK_POLL_MS: ${PLUGGY_WEBHOOK_POLL_MS:-5000}
+      PLUGGY_WEBHOOK_MAX_ATTEMPTS: ${PLUGGY_WEBHOOK_MAX_ATTEMPTS:-5}
+    working_dir: /app/apps/api
+    command: sh -c "npx tsx src/scripts/pluggy-webhook-worker.ts"
+    depends_on:
+      app:
+        condition: service_healthy
     networks:
       - paridade-risco-network
       - npm_default

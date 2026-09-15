@@ -4,6 +4,8 @@
 **Atualização final:** 2026-08-25
 **Status:** Fechado no escopo entregue; Story 7.4 permanece follow-up bloqueado
 
+> Registro histórico: os números de 7 minutos abaixo são evidência do runtime validado no fechamento de agosto. Desde 2026-09-15, o contrato vigente usa 8 minutos, com 11.088/12.600 chamadas projetadas e margem de 2.400.
+
 ## Escopo concluído
 
 - Story 7.1: `Done`, E2E Pluggy/rebalanceamento e recuperação.

@@ -13,14 +13,14 @@ Transformar a estabilidade obtida no Epic 5 em valor operacional recorrente: o i
 
 - O produto passa a operar sobre 9 ETFs vigentes; `BOVV11`, `SMAL11` e `SPXI11` ficam fora do monitoramento.
 - A lista canônica dos 9 ETFs é: `B5P211`, `BOVA11`, `DOLA11`, `FIXA11`, `IB5M11`, `IMAB11`, `IRFM11`, `LFTS11` e `XFIX11`.
-- O scheduler de cotações será recalibrado para 7 minutos.
+- O scheduler de cotações opera a cada 8 minutos.
 - A experiência principal prioriza decisão financeira antes da exploração de detalhes.
 - Os fluxos críticos contam com E2E Chromium desktop/mobile e execução em Docker Compose.
 - O roadmap existente define, para o ciclo de 61–90 dias, recomendação acionável de rebalanceamento, fluxo rápido de transação e runbook de release/rollback.
 
 ## Decisões confirmadas
 
-- O limite de 15.000 requisições/mês refere-se ao plano utilizado para cotações de mercado. Com 9 ETFs e cron `*/7 10-16`, são aproximadamente 62 ciclos intraday + 1 captura final por dia: 12.474 chamadas em 22 dias úteis e 14.175 em 25 dias úteis, antes de retries. A margem será preservada em relação a uma cadência de 6 minutos.
+- O limite de 15.000 requisições/mês refere-se ao plano utilizado para cotações de mercado. Com 9 ETFs e cron `*/8 10-16`, são 55 ciclos intraday efetivos até 16:55 + 1 captura final por dia: 11.088 chamadas em 22 dias úteis e 12.600 em 25 dias úteis, antes de retries. A margem planejada no pior cenário é de 2.400 chamadas.
 - Pluggy permanece fonte operacional para contas, investimentos/posições, transações e empréstimos.
 - O caminho de atualização será webhook imediato + fallback de verificação a cada 30 minutos, com coalescência/skip para evitar sincronização duplicada do mesmo item.
 - O CRUD manual de transações será desativado completamente e não participará dos cálculos.
@@ -28,7 +28,7 @@ Transformar a estabilidade obtida no Epic 5 em valor operacional recorrente: o i
 
 ## Escopo proposto
 
-1. **Universo e orçamento de cotações:** operar os 9 ETFs canônicos, remover os três ETFs fora de escopo, recalcular fixtures/cestas e operar o scheduler em 7 minutos com contador mensal e margem observável.
+1. **Universo e orçamento de cotações:** operar os 9 ETFs canônicos, remover os três ETFs fora de escopo, recalcular fixtures/cestas e operar o scheduler em 8 minutos com contador mensal e margem observável.
 2. **Frescor Pluggy:** manter contas, posições, transações e empréstimos; sincronizar imediatamente por webhook e usar fallback de 30 minutos com deduplicação, lock e limite por item.
 3. **Rebalanceamento acionável:** apresentar recomendação de compra/venda, quantidade/valor e motivo com base exclusivamente nas posições Pluggy e na cesta ativa, preservando os cálculos compartilhados.
 4. **Desativação completa do CRUD manual:** retirar telas, mutations e contratos de escrita de transações manuais, mantendo apenas o que for necessário para leitura histórica técnica ou dados Pluggy.
@@ -44,7 +44,7 @@ Transformar a estabilidade obtida no Epic 5 em valor operacional recorrente: o i
 
 | ID provisório | Fatia | Executor previsto | Quality gate previsto |
 |---|---|---|---|
-| 6.1 | Cotações: 9 ETFs, scheduler de 7 minutos e orçamento mensal | `@dev` | `@qa` |
+| 6.1 | Cotações: 9 ETFs, scheduler de 8 minutos e orçamento mensal | `@dev` | `@qa` |
 | 6.2 | Pluggy: webhook imediato + fallback de 30 minutos para dados completos | `@dev` | `@architect` |
 | 6.3 | Rebalanceamento baseado exclusivamente em posições Pluggy | `@dev` | `@architect` |
 | 6.4 | Desativação completa do CRUD manual de transações | `@dev` | `@qa` |
@@ -74,7 +74,7 @@ Os IDs e limites acima são uma proposta de planejamento; nenhum arquivo de stor
 - O fluxo de transação preserva autenticação, validação, idempotência e atualização do resumo.
 - O runbook permite executar smoke, verificar logs/scheduler e reverter o deploy com segurança.
 - `npm run lint`, `npm run typecheck`, `npm test`, build Docker e E2E crítico permanecem aprovados.
-- Não há regressão nos 9 ETFs, no scheduler de 7 minutos, no Pluggy ou nas interfaces CLI/Telegram.
+- Não há regressão nos 9 ETFs, no scheduler de 8 minutos, no Pluggy ou nas interfaces CLI/Telegram.
 - O cenário de até 20 usuários Pluggy não produz sincronizações duplicadas ou concorrentes para o mesmo item.
 - O CRUD manual não possui caminho de escrita acessível na UI, API, CLI ou MCP.
 
@@ -97,7 +97,7 @@ Os IDs e limites acima são uma proposta de planejamento; nenhum arquivo de stor
 
 **Verdict:** GO — 2026-08-24
 
-O escopo está coerente para decomposição e implementação: nove ETFs canônicos, scheduler de 7 minutos, orçamento de 12.474 chamadas em 22 pregões e 14.175 em 25 pregões antes de retries, Pluggy como fonte operacional para contas/posições/transações/empréstimos, webhook imediato com fallback de 30 minutos, limite inicial de 20 conexões simultâneas e CRUD manual completamente desativado. As cinco stories foram validadas individualmente e estão `Ready for Development`.
+O escopo vigente está coerente: nove ETFs canônicos, scheduler de 8 minutos, orçamento de 11.088 chamadas em 22 pregões e 12.600 em 25 pregões antes de retries, Pluggy como fonte operacional para contas/posições/transações/empréstimos, webhook imediato com fallback de 30 minutos, limite inicial de 20 conexões simultâneas e CRUD manual completamente desativado.
 
 ## Release Closure
 
@@ -113,3 +113,4 @@ O escopo está coerente para decomposição e implementação: nove ETFs canôni
 - 2026-08-24: Escopo ajustado: 9 ETFs, scheduler de 7 minutos, Pluggy como fonte única operacional, webhook + fallback de 30 minutos, CRUD manual desativado e limite inicial de 20 usuários.
 - 2026-08-24: @po ratificou a lista canônica de 9 ETFs e aprovou as stories 6.1–6.5 para desenvolvimento.
 - 2026-08-24: Epic encerrado como `Done` após E2E crítico e deploy controlado pós-merge aprovados.
+- 2026-09-15: Cadência oficial reconciliada em 8 minutos, conforme o runtime de produção; projeções atualizadas para 11.088/12.600 chamadas e margem de 2.400.

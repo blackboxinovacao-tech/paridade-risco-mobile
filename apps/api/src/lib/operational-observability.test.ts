@@ -13,13 +13,13 @@ test("quota snapshot exposes observed calls, projection, margin and status", () 
     observedCalls: 12_000,
     monthlyQuota: 15_000,
     tradingDays: 25,
-    intervalMinutes: 7,
+    intervalMinutes: 8,
     tickers: 9,
   });
 
-  assert.equal(snapshot.estimatedCalls, 14_175);
+  assert.equal(snapshot.estimatedCalls, 12_600);
   assert.equal(snapshot.remainingCalls, 3_000);
-  assert.equal(snapshot.projectedMargin, 825);
+  assert.equal(snapshot.projectedMargin, 2_400);
   assert.equal(snapshot.status, "HEALTHY");
 });
 

@@ -29,7 +29,7 @@ Reposicionar a experiência principal do Paridade de Risco em torno dos dados ob
 
 ## Revalidação AIOX — 2026-08-25
 
-O `@sm` e o `@po` confirmaram que 4.1, 4.2, 4.3 e 4.5 estão concluídas. A Story 4.6 foi encerrada como obsoleta porque dependia do BTG RTD, já removido do fluxo ativo pela 4.7. A base Brapi/Yahoo da 4.7 permanece utilizada, mas seus parâmetros históricos de universo/cadência foram supersedidos pela Story 6.1: 9 ETFs e scheduler de 7 minutos. A única pendência necessária do Epic é a Story 4.4, bloqueada até existir payload real com parcela regular e validação em conector de Loans completo.
+O `@sm` e o `@po` confirmaram que 4.1, 4.2, 4.3 e 4.5 estão concluídas. A Story 4.6 foi encerrada como obsoleta porque dependia do BTG RTD, já removido do fluxo ativo pela 4.7. A base Brapi/Yahoo da 4.7 permanece utilizada, mas seus parâmetros históricos de universo/cadência foram supersedidos pela Story 6.1: 9 ETFs e scheduler de 8 minutos. A única pendência necessária do Epic é a Story 4.4, bloqueada até existir payload real com parcela regular e validação em conector de Loans completo.
 
 ## Decisões de produto
 

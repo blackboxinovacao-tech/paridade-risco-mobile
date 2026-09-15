@@ -31,9 +31,9 @@ test("abre renda fixa às 10:00 e renda variável às 10:05", () => {
   assert.ok(fullWindow.includes("BOVA11"));
 });
 
-test("estima 12.474 chamadas mensais em 22 sessões com intervalo de 7 minutos", () => {
-  assert.equal(monthlyCallEstimate(), 12_474);
-  assert.equal(monthlyCallEstimate({ tradingDays: 25 }), 14_175);
+test("estima 11.088 chamadas mensais em 22 sessões com intervalo de 8 minutos", () => {
+  assert.equal(monthlyCallEstimate(), 11_088);
+  assert.equal(monthlyCallEstimate({ tradingDays: 25 }), 12_600);
 });
 
 test("classifica cotação sem observação como indisponível e antiga como desatualizada", () => {

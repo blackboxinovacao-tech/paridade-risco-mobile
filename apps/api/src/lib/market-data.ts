@@ -11,6 +11,7 @@ export const STRATEGIC_ETF_TICKERS = [
 ] as const;
 
 export const STRATEGIC_EQUITY_ETF_TICKERS = ["BOVA11"] as const;
+export const STRATEGIC_QUOTE_INTERVAL_MINUTES = 8;
 export const STRATEGIC_FIXED_INCOME_ETF_TICKERS = STRATEGIC_ETF_TICKERS.filter(
   (ticker) => !STRATEGIC_EQUITY_ETF_TICKERS.includes(ticker as (typeof STRATEGIC_EQUITY_ETF_TICKERS)[number]),
 );
@@ -97,7 +98,7 @@ export function classifyMarketQuoteFreshness(observedAt: Date | null, now = new 
 export function monthlyCallEstimate({
   tickers = STRATEGIC_ETF_TICKERS.length,
   tradingDays = 22,
-  intervalMinutes = 7,
+  intervalMinutes = STRATEGIC_QUOTE_INTERVAL_MINUTES,
   includeFinalCapture = true,
 }: { tickers?: number; tradingDays?: number; intervalMinutes?: number; includeFinalCapture?: boolean } = {}): number {
   if (!Number.isInteger(intervalMinutes) || intervalMinutes <= 0) {

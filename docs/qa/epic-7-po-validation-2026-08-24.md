@@ -5,6 +5,8 @@
 **Decisão do Epic:** **NO-GO para execução imediata; GO condicional de backlog**  
 **Escopo:** Stories 7.1–7.4
 
+> Registro histórico: a referência a 7 minutos abaixo descreve a decisão de 2026-08-24. O contrato vigente desde 2026-09-15 usa 8 minutos e está documentado na Story 6.1 e no runbook de release.
+
 ## Fundamentação
 
 O Epic 7 está coerente com a direção de produto e pode permanecer no backlog priorizado. O Epic 6 foi encerrado como `Done` antes desta consolidação; portanto, 7.1–7.3 podem avançar respeitando seus gates, enquanto 7.4 continua bloqueada por evidência de uso.
