@@ -7,7 +7,7 @@ import { closeDb, db } from "../db/client";
 import { PluggyClient } from "../lib/pluggy/client";
 import { getUserPluggyConfig, readPluggyConfig, type PluggyConfig } from "../lib/pluggy/config";
 import { listPluggyConnectionsForFallback } from "../lib/pluggy/repository";
-import { isPluggyFallbackDue } from "../lib/pluggy/fallback-policy";
+import { DEFAULT_PLUGGY_FALLBACK_INTERVAL_MINUTES, isPluggyFallbackDue } from "../lib/pluggy/fallback-policy";
 import { buildPluggyFreshness } from "../lib/pluggy/freshness-rules";
 import { PluggySyncInProgressError, syncConfiguredPluggyItem } from "../lib/pluggy/sync";
 import {
@@ -22,9 +22,10 @@ const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(scriptDirectory, "../../../../.env") });
 
 const specifiedUserId = process.env.PLUGGY_SYNC_USER_ID?.trim();
-const schedule = process.env.PLUGGY_SYNC_CRON?.trim() || "*/30 * * * *";
+const schedule = process.env.PLUGGY_SYNC_CRON?.trim() || "*/8 * * * *";
 const timezone = process.env.PLUGGY_SYNC_TIMEZONE?.trim() || "America/Sao_Paulo";
 const runOnStart = process.env.PLUGGY_SYNC_RUN_ON_START === "true" || process.argv.includes("--run-on-start");
+const fallbackIntervalMinutes = DEFAULT_PLUGGY_FALLBACK_INTERVAL_MINUTES;
 
 async function resolveUserConfigs(): Promise<Array<{ userId: string; config: PluggyConfig }>> {
   const results: Array<{ userId: string; config: PluggyConfig }> = [];
@@ -91,7 +92,7 @@ async function runSync(trigger: "startup" | "schedule") {
       succeeded: 0,
       failed: 0,
       concurrency: 1,
-      fallbackIntervalMinutes: 30,
+      fallbackIntervalMinutes,
       reason: "NO_CONFIGURED_USERS",
     });
     return;
@@ -103,7 +104,7 @@ async function runSync(trigger: "startup" | "schedule") {
     trigger,
     planned: userConfigs.length,
     configuredConnections: connections.length,
-    fallbackIntervalMinutes: 30,
+    fallbackIntervalMinutes,
     concurrency: 1,
   });
   let executed = 0;
@@ -116,7 +117,7 @@ async function runSync(trigger: "startup" | "schedule") {
       latestObservedAt: null,
       latestSyncAt: connection?.lastSyncAt ?? null,
       latestSyncStatus: connection?.lastSyncStatus ?? null,
-      staleAfterMinutes: 30,
+      staleAfterMinutes: fallbackIntervalMinutes,
     });
     logOperationalEvent("pluggy_freshness_observed", {
       scheduler: "pluggy-fallback",
@@ -126,9 +127,14 @@ async function runSync(trigger: "startup" | "schedule") {
       ageMinutes: freshness.ageMinutes,
       staleAfterMinutes: freshness.staleAfterMinutes,
       lastSyncStatus: freshness.latestSyncStatus,
-      fallbackIntervalMinutes: 30,
+      fallbackIntervalMinutes,
     });
-    if (trigger === "schedule" && connection && !isPluggyFallbackDue({ lastSyncAt: connection.lastSyncAt, lastSyncStatus: connection.lastSyncStatus, now: new Date() })) {
+    if (trigger === "schedule" && connection && !isPluggyFallbackDue({
+      lastSyncAt: connection.lastSyncAt,
+      lastSyncStatus: connection.lastSyncStatus,
+      now: new Date(),
+      intervalMinutes: fallbackIntervalMinutes,
+    })) {
       skipped += 1;
       logOperationalEvent("pluggy_fallback_skipped", {
         scheduler: "pluggy-fallback",
@@ -136,7 +142,7 @@ async function runSync(trigger: "startup" | "schedule") {
         correlationId: operationalCorrelationId(userId, config.sandboxItemId),
         reason: "FRESH",
         lastSyncStatus: connection.lastSyncStatus,
-        fallbackIntervalMinutes: 30,
+        fallbackIntervalMinutes,
       });
       continue;
     }
@@ -171,7 +177,7 @@ async function runSync(trigger: "startup" | "schedule") {
           trigger,
           correlationId: operationalCorrelationId(userId, config.sandboxItemId),
           reason: "LOCKED",
-          fallbackIntervalMinutes: 30,
+          fallbackIntervalMinutes,
         });
         continue;
       }
@@ -199,7 +205,7 @@ async function runSync(trigger: "startup" | "schedule") {
     succeeded,
     failed,
     concurrency: 1,
-    fallbackIntervalMinutes: 30,
+    fallbackIntervalMinutes,
   });
 }
 
@@ -209,7 +215,7 @@ async function main() {
     scheduler: "pluggy-fallback",
     cron: schedule,
     timezone,
-    fallbackIntervalMinutes: 30,
+    fallbackIntervalMinutes,
     concurrency: 1,
   });
   if (runOnStart) await runSync("startup");

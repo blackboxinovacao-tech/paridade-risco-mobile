@@ -5,8 +5,9 @@ import { liveQuotes, pluggyAccounts, pluggyConnections, pluggyInvestments } from
 import { toNumber } from "@/lib/number";
 
 import type { PortfolioProvider, PortfolioProviderSnapshot } from "@/lib/portfolio-provider";
-import { isPluggyCreditCard } from "./projection-rules";
+import { DEFAULT_PLUGGY_FALLBACK_INTERVAL_MINUTES } from "./fallback-policy";
 import { buildPluggyFreshness } from "./freshness-rules";
+import { isPluggyCreditCard } from "./projection-rules";
 
 function numericOrNull(value: string | null) {
   return value === null ? null : toNumber(value);
@@ -126,7 +127,7 @@ export async function getPluggyPortfolioSnapshot(userId: string): Promise<Portfo
     positions,
     livePricesByTicker,
     warnings,
-    freshness: buildPluggyFreshness({ latestObservedAt: latestDate([...investments.map((investment) => investment.observedAt), ...accounts.map((account) => account.observedAt)]), latestSyncAt, latestSyncStatus, staleAfterMinutes: 30 }),
+    freshness: buildPluggyFreshness({ latestObservedAt: latestDate([...investments.map((investment) => investment.observedAt), ...accounts.map((account) => account.observedAt)]), latestSyncAt, latestSyncStatus, staleAfterMinutes: DEFAULT_PLUGGY_FALLBACK_INTERVAL_MINUTES }),
   };
 }
 

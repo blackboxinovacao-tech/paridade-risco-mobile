@@ -59,7 +59,7 @@ services:
         required: false
     environment:
       NODE_ENV: production
-      PLUGGY_SYNC_CRON: ${PLUGGY_SYNC_CRON:-*/30 * * * *}
+      PLUGGY_SYNC_CRON: ${PLUGGY_SYNC_CRON:-*/8 * * * *}
       PLUGGY_SYNC_TIMEZONE: ${PLUGGY_SYNC_TIMEZONE:-America/Sao_Paulo}
       PLUGGY_SYNC_RUN_ON_START: ${PLUGGY_SYNC_RUN_ON_START:-false}
     working_dir: /app/apps/api

@@ -22,14 +22,14 @@ Transformar a estabilidade obtida no Epic 5 em valor operacional recorrente: o i
 
 - O limite de 15.000 requisições/mês refere-se ao plano utilizado para cotações de mercado. Com 9 ETFs e cron `*/8 10-16`, são 55 ciclos intraday efetivos até 16:55 + 1 captura final por dia: 11.088 chamadas em 22 dias úteis e 12.600 em 25 dias úteis, antes de retries. A margem planejada no pior cenário é de 2.400 chamadas.
 - Pluggy permanece fonte operacional para contas, investimentos/posições, transações e empréstimos.
-- O caminho de atualização será webhook imediato + fallback de verificação a cada 30 minutos, com coalescência/skip para evitar sincronização duplicada do mesmo item.
+- O caminho de atualização será webhook imediato + fallback de verificação a cada 8 minutos, com coalescência/skip para evitar sincronização duplicada do mesmo item.
 - O CRUD manual de transações será desativado completamente e não participará dos cálculos.
 - O dimensionamento inicial considera até 20 usuários/conexões Pluggy simultâneos.
 
 ## Escopo proposto
 
 1. **Universo e orçamento de cotações:** operar os 9 ETFs canônicos, remover os três ETFs fora de escopo, recalcular fixtures/cestas e operar o scheduler em 8 minutos com contador mensal e margem observável.
-2. **Frescor Pluggy:** manter contas, posições, transações e empréstimos; sincronizar imediatamente por webhook e usar fallback de 30 minutos com deduplicação, lock e limite por item.
+2. **Frescor Pluggy:** manter contas, posições, transações e empréstimos; sincronizar imediatamente por webhook e usar fallback de 8 minutos com deduplicação, lock e limite por item.
 3. **Rebalanceamento acionável:** apresentar recomendação de compra/venda, quantidade/valor e motivo com base exclusivamente nas posições Pluggy e na cesta ativa, preservando os cálculos compartilhados.
 4. **Desativação completa do CRUD manual:** retirar telas, mutations e contratos de escrita de transações manuais, mantendo apenas o que for necessário para leitura histórica técnica ou dados Pluggy.
 5. **Release operacional:** documentar e validar checklist de release, smoke pós-deploy, observabilidade e rollback controlado.
@@ -45,7 +45,7 @@ Transformar a estabilidade obtida no Epic 5 em valor operacional recorrente: o i
 | ID provisório | Fatia | Executor previsto | Quality gate previsto |
 |---|---|---|---|
 | 6.1 | Cotações: 9 ETFs, scheduler de 8 minutos e orçamento mensal | `@dev` | `@qa` |
-| 6.2 | Pluggy: webhook imediato + fallback de 30 minutos para dados completos | `@dev` | `@architect` |
+| 6.2 | Pluggy: webhook imediato + fallback de 8 minutos para dados completos | `@dev` | `@architect` |
 | 6.3 | Rebalanceamento baseado exclusivamente em posições Pluggy | `@dev` | `@architect` |
 | 6.4 | Desativação completa do CRUD manual de transações | `@dev` | `@qa` |
 | 6.5 | Runbook de release, smoke e rollback | `@devops` | `@qa` |
@@ -97,7 +97,7 @@ Os IDs e limites acima são uma proposta de planejamento; nenhum arquivo de stor
 
 **Verdict:** GO — 2026-08-24
 
-O escopo vigente está coerente: nove ETFs canônicos, scheduler de 8 minutos, orçamento de 11.088 chamadas em 22 pregões e 12.600 em 25 pregões antes de retries, Pluggy como fonte operacional para contas/posições/transações/empréstimos, webhook imediato com fallback de 30 minutos, limite inicial de 20 conexões simultâneas e CRUD manual completamente desativado.
+O escopo vigente está coerente: nove ETFs canônicos, scheduler de 8 minutos, orçamento de 11.088 chamadas em 22 pregões e 12.600 em 25 pregões antes de retries, Pluggy como fonte operacional para contas/posições/transações/empréstimos, webhook imediato com fallback de 8 minutos, limite inicial de 20 conexões simultâneas e CRUD manual completamente desativado.
 
 ## Release Closure
 
@@ -114,3 +114,4 @@ O escopo vigente está coerente: nove ETFs canônicos, scheduler de 8 minutos, o
 - 2026-08-24: @po ratificou a lista canônica de 9 ETFs e aprovou as stories 6.1–6.5 para desenvolvimento.
 - 2026-08-24: Epic encerrado como `Done` após E2E crítico e deploy controlado pós-merge aprovados.
 - 2026-09-15: Cadência oficial reconciliada em 8 minutos, conforme o runtime de produção; projeções atualizadas para 11.088/12.600 chamadas e margem de 2.400.
+- 2026-09-15: Fallback Pluggy alterado de 30 para 8 minutos por decisão do usuário; cron, frescor, testes e runbook alinhados para impedir cadência efetiva dobrada.

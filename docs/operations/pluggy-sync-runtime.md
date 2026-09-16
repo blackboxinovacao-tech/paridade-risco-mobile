@@ -12,11 +12,11 @@ Este documento descreve o fluxo vigente da Pluggy e separa três estados que nã
 
 O webhook é um sinal de mudança; ele não transporta toda a projeção financeira usada pela aplicação. Eventos como `connector/status_updated` descrevem a saúde de um conector, não um Item financeiro, e não comprovam que a carteira foi sincronizada.
 
-## 2. Fallback de 30 minutos
+## 2. Fallback de 8 minutos
 
-O `pluggy-scheduler` roda nos minutos `0` e `30` de cada hora. Em cada ciclo ele:
+O `pluggy-scheduler` roda a cada 8 minutos. Em cada ciclo ele:
 
-- ignora conexões cujo último sync local terminou com sucesso há menos de 30 minutos;
+- ignora conexões cujo último sync local terminou com sucesso dentro da janela corrente de 8 minutos;
 - consulta a API Pluggy quando o sync local está ausente, falhou ou venceu;
 - usa o mesmo lock por usuário do fluxo de webhook para evitar concorrência;
 - atualiza as mesmas projeções de contas, investimentos, transações e empréstimos.
@@ -24,6 +24,8 @@ O `pluggy-scheduler` roda nos minutos `0` e `30` de cada hora. Em cada ciclo ele
 O fallback não solicita uma nova coleta à instituição financeira. Ele copia para o banco do Paridade Risco o snapshot mais recente já disponível na Pluggy. A atualização da instituição para a Pluggy continua sendo responsabilidade do auto-sync do provedor ou do fluxo de atualização/reautorização do usuário.
 
 O fallback existe para recuperação quando um webhook é perdido, atrasado, desabilitado, rejeitado ou quando API/worker ficaram indisponíveis. Se um webhook acionável acabou de sincronizar o Item, o ciclo periódico encontra o dado `FRESH` e não faz uma chamada duplicada.
+
+A política compara janelas inteiras de minuto, pois o cron dispara com precisão de minuto e a conclusão registra também os segundos gastos na sincronização. Isso impede que uma execução encerrada poucos segundos depois do gatilho faça o próximo ciclo ser pulado e transforme, na prática, a cadência de 8 em 16 minutos.
 
 ## 3. Fontes de verdade
 
@@ -48,7 +50,7 @@ No servidor Hetzner, o Compose efetivo fica em `/opt/paridade-risco-mobile/docke
 - `pluggy-webhook-worker`;
 - `telegram-bot`.
 
-O `pluggy-scheduler` deve usar `PLUGGY_SYNC_CRON=*/30 * * * *`, `PLUGGY_SYNC_TIMEZONE=America/Sao_Paulo`, `PLUGGY_SYNC_RUN_ON_START=false` e `restart: unless-stopped`.
+O `pluggy-scheduler` deve usar `PLUGGY_SYNC_CRON=*/8 * * * *`, `PLUGGY_SYNC_TIMEZONE=America/Sao_Paulo`, `PLUGGY_SYNC_RUN_ON_START=false` e `restart: unless-stopped`.
 
 ## 5. Gate contra divergência
 
@@ -68,7 +70,8 @@ Antes e depois de cada deploy:
 - `pluggy-webhook-worker` ativo;
 - `pluggy-scheduler` restaurado no Compose efetivo da Hetzner;
 - sincronização inicial concluída com sucesso e sem run travado;
-- cron final de 30 minutos ativo, sem execução automática adicional no restart;
+- cron final de 8 minutos ativo, sem execução automática adicional no restart;
+- regra de vencimento alinhada ao cron por janelas inteiras de minuto, evitando cadência efetiva dobrada;
 - evento financeiro real `item/updated` ainda pendente de validação ponta a ponta, pois a tentativa controlada de atualização do Item foi recusada pela Pluggy com HTTP 400.
 
 Eventos `connector/status_updated` recebidos não devem ser usados como evidência de sincronização financeira.

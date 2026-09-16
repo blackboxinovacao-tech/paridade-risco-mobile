@@ -11,7 +11,7 @@ Consolidar a base operacional do Epic 6 para que frescor, quota, erros de sincro
 
 ## Contexto
 
-O produto já opera com 9 ETFs, scheduler de 8 minutos, Pluggy como fonte operacional de contas, posições, transações e empréstimos, webhook imediato com fallback de 30 minutos e rebalanceamento acionável. O próximo ciclo deve reduzir incerteza operacional e melhorar a leitura da próxima decisão financeira.
+O produto já opera com 9 ETFs, scheduler de 8 minutos, Pluggy como fonte operacional de contas, posições, transações e empréstimos, webhook imediato com fallback de 8 minutos e rebalanceamento acionável. O próximo ciclo deve reduzir incerteza operacional e melhorar a leitura da próxima decisão financeira.
 
 ## Escopo proposto
 
@@ -69,3 +69,4 @@ Para a Story 7.4, o período de avaliação é uma janela contínua de 30 dias i
 - 2026-08-24: Stories 7.1–7.3 concluídas; release gate final pendente por indisponibilidade do Docker Desktop e Story 7.4 mantida como follow-up de telemetria.
 - 2026-08-25: Docker Desktop recuperado; API, banco, schedulers, worker e serviços auxiliares recriados e saudáveis. Health HTTP 200, migrations aplicadas, logs de observabilidade verificados, E2E crítico 20 passed/1 skipped e E2E responsivo 21 passed. Epic encerrado no escopo entregue; 7.4 segue bloqueada até a janela de 30 dias.
 - 2026-08-25: Story 7.5 aceita pelo @pm como follow-up pós-fechamento do epic, sem criação de novo epic; desenvolvimento condicionado ao handoff `Ready` da story.
+- 2026-09-15: Documentação operacional reconciliada com a decisão de reduzir o fallback Pluggy para 8 minutos.
