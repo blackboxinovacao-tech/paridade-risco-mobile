@@ -1,7 +1,7 @@
 name: CI
 
 # Quality gates em pull requests e em cada push na master (o release-images.yml so publica um commit
-# cujo CI passou). O deploy-api.yml roda checks parecidos, mas filtrados por caminho; sera removido.
+# cujo CI passou). O deploy-api.yml legado (deploy por push, filtrado por caminho) foi removido.
 
 on:
   pull_request:

@@ -11,7 +11,7 @@ Antes de abrir o PR:
 3. Executar `npm run e2e:gate`; o runner usa Compose efêmero, mock Pluggy e limpeza idempotente.
 4. Abortar se qualquer gate falhar, houver migração não revisada, healthcheck não responder ou logs exibirem segredos.
 
-O merge só ocorre com os checks obrigatórios do PR verdes. O workflow de deploy também executa os gates de qualidade antes de construir ou promover a imagem.
+O merge só ocorre com os checks obrigatórios do PR verdes. O workflow `release-images.yml` só publica um commit cujo `ci.yml` passou.
 
 Para o contrato específico de webhook, fallback e runtime Pluggy, consultar [`docs/operations/pluggy-sync-runtime.md`](./pluggy-sync-runtime.md).
 
@@ -20,12 +20,12 @@ Para o contrato específico de webhook, fallback e runtime Pluggy, consultar [`d
 1. Criar branch `codex/<epic>-<story>`, implementar e registrar a File List na story.
 2. Abrir PR contra `master` com resumo, riscos, migrações, evidências e plano de rollback.
 3. Aguardar `Chromium smoke + critical flows`, CodeRabbit e os gates de qualidade.
-4. Fazer merge pelo PR. O push em `master` inicia `.github/workflows/deploy-api.yml`.
-5. O deploy faz `git pull --ff-only`, constrói API/bot, sobe Compose, executa migrações, verifica API/bot e publica o remote MCP. Não usar `--force`, `reset --hard` ou alteração destrutiva de volume.
+4. Fazer merge pelo PR. O merge **não** faz deploy: o push em `master` só roda o CI.
+5. Para publicar, abrir Actions → **Release images** → *Run workflow* na `master` (de preferência fora do horário do worker de preços, seg–sex 10h–17h30 BRT). O workflow constrói as imagens arm64 fora do servidor e aciona, via chave SSH restrita (`deploy-gate.sh`), o `deploy.sh` da Hetzner: backup `pg_dump` validado, migration em container separado, recriação com health check, smoke público e rollback automático se algo falhar. Procedimento, rollback manual e layout do servidor em [`deploy/hetzner/README.md`](../../deploy/hetzner/README.md). Não usar `--force`, `reset --hard` ou alteração destrutiva de volume.
 
 ### 2.1. Gate de topologia e divergência
 
-O workflow usa o Compose persistido em `/opt/paridade-risco-mobile/docker-compose.yml`; ele não copia automaticamente `apps/api/docker-compose.hetzner.yml` para esse caminho. Portanto, o manifesto versionado descreve a topologia esperada, mas o runtime da Hetzner deve ser conferido separadamente antes e depois do deploy.
+Desde 2026-10-20 a fonte de verdade da topologia é `deploy/hetzner/compose.yml`, instalado em `/opt/paridade-risco-mobile/compose.yml` (o antigo `docker-compose.yml` do servidor ficou só como backup). `apps/api/docker-compose.hetzner.yml` é legado e não é usado pelo deploy. Mesmo assim, o runtime deve ser conferido antes e depois do deploy.
 
 O release deve ser abortado se a topologia efetiva não contiver `app`, `price-scheduler`, `pluggy-scheduler`, `pluggy-webhook-worker` e `telegram-bot`. A presença no YAML não basta: `docker ps`, `docker inspect`, logs de inicialização e ausência de restart loop são evidências obrigatórias.
 
@@ -80,9 +80,10 @@ Manter observação por pelo menos 15 minutos após o healthcheck e uma janela c
 
 ## 6. Rollback seguro
 
+0. Falha durante o deploy: o `deploy.sh` volta sozinho à tag anterior (a migration roda antes de recriar qualquer serviço). Rollback manual: ver `deploy/hetzner/README.md` (imagens anteriores ficam no servidor, `release.env` guarda a tag).
 1. Identificar o SHA anterior aprovado no PR/deploy imediatamente anterior.
 2. Se o problema for aplicação, abrir PR de revert do commit de release e repetir os gates; não fazer force-push.
-3. Após o merge do revert, aguardar o deploy do SHA anterior e repetir health, autenticação, resumo, cotações, Pluggy e logs.
+3. Após o merge do revert, disparar *Release images* de novo e repetir health, autenticação, resumo, cotações, Pluggy e logs.
 4. Se a falha envolver migração, interromper novas escritas, preservar o banco e executar o procedimento de restauração aprovado pelo operador de banco em ambiente controlado. Não executar `drizzle-kit drop`, `docker compose down -v` ou restauração destrutiva em produção.
 5. Validar que scheduler, worker, bot e remote MCP voltaram ao mesmo SHA/configuração compatível. O rollback nunca reativa CRUD manual, sessões legadas ou credenciais em URL.
 
