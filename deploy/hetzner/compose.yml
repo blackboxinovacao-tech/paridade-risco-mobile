@@ -1,0 +1,122 @@
+# Producao do paridade-risco-mobile na Hetzner (fonte da verdade; espelha o compose que roda hoje).
+# Sem `build:`: so imagens carregadas por fetch-release.sh. A tag vem de release.env (PARIDADE_TAG).
+# Uso (feito por deploy.sh): docker compose -p paridade-risco-mobile --env-file .env --env-file release.env -f compose.yml ...
+name: paridade-risco-mobile
+
+networks:
+  npm_default:
+    external: true
+  paridade-risco-network:
+    driver: bridge
+
+x-api-worker: &api-worker
+  image: paridade-risco-api:${PARIDADE_TAG:?defina PARIDADE_TAG em release.env}
+  restart: unless-stopped
+  working_dir: /app/apps/api
+  env_file:
+    - .env
+  networks:
+    - paridade-risco-network
+    - npm_default
+
+services:
+  app:
+    image: paridade-risco-api:${PARIDADE_TAG:?defina PARIDADE_TAG em release.env}
+    container_name: paridade-risco-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+    expose:
+      - "3000"
+    ports:
+      - "3002:3000"
+    networks:
+      - paridade-risco-network
+      - npm_default
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Migration com a imagem NOVA, antes de trocar o app (deploy.sh: `run --rm migrate`).
+  migrate:
+    <<: *api-worker
+    profiles: ["tools"]
+    restart: "no"
+    command: ["/app/node_modules/.bin/drizzle-kit", "migrate"]
+    environment:
+      NODE_ENV: production
+
+  price-scheduler:
+    <<: *api-worker
+    container_name: paridade-risco-price-scheduler
+    command: sh -c "npx tsx src/scripts/price-scheduler.ts --run-on-start"
+    environment:
+      NODE_ENV: production
+      PRICE_SCHEDULER_CRON_QUOTES: "*/8 10-16 * * 1-5"
+      PRICE_SCHEDULER_CRON_FINAL_CAPTURE: "30 17 * * 1-5"
+      PRICE_SCHEDULER_TIMEZONE: America/Sao_Paulo
+    depends_on:
+      app:
+        condition: service_healthy
+
+  pluggy-scheduler:
+    <<: *api-worker
+    container_name: paridade-risco-pluggy-scheduler
+    command: sh -c "npx tsx src/scripts/pluggy-scheduler.ts"
+    environment:
+      NODE_ENV: production
+      PLUGGY_SYNC_CRON: "*/8 * * * *"
+      PLUGGY_SYNC_RUN_ON_START: "false"
+      PLUGGY_SYNC_TIMEZONE: America/Sao_Paulo
+    depends_on:
+      app:
+        condition: service_healthy
+
+  pluggy-webhook-worker:
+    <<: *api-worker
+    container_name: paridade-risco-pluggy-webhook-worker
+    command: sh -c "npx tsx src/scripts/pluggy-webhook-worker.ts"
+    environment:
+      NODE_ENV: production
+    depends_on:
+      app:
+        condition: service_healthy
+
+  telegram-bot:
+    image: paridade-risco-telegram-bot:${PARIDADE_TAG:?defina PARIDADE_TAG em release.env}
+    container_name: paridade-risco-telegram-bot
+    restart: unless-stopped
+    env_file:
+      - secrets/telegram-bot.env
+    environment:
+      API_URL: http://app:3000
+      POLL_INTERVAL: "2000"
+    networks:
+      - paridade-risco-network
+    depends_on:
+      app:
+        condition: service_healthy
+
+  remote-mcp:
+    image: paridade-risco-remote-mcp:${PARIDADE_TAG:?defina PARIDADE_TAG em release.env}
+    container_name: paridade-risco-remote-mcp
+    restart: unless-stopped
+    ports:
+      - "3050:3000"
+    environment:
+      NODE_ENV: production
+      PARIDADE_API_URL: ${PARIDADE_API_URL}
+      PARIDADE_SESSION_TOKEN: ${PARIDADE_SESSION_TOKEN}
+    networks:
+      - npm_default
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s

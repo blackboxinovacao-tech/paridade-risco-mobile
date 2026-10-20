@@ -1,10 +1,12 @@
 name: CI
 
-# Quality gates em pull requests. O deploy-api.yml roda os mesmos checks, mas so depois do merge
-# e so quando mudam os caminhos monitorados por ele.
+# Quality gates em pull requests e em cada push na master (o release-images.yml so publica um commit
+# cujo CI passou). O deploy-api.yml roda checks parecidos, mas filtrados por caminho; sera removido.
 
 on:
   pull_request:
+    branches: [master]
+  push:
     branches: [master]
 
 permissions:
