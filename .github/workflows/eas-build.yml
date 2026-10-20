@@ -1,16 +1,8 @@
 name: EAS Build
 
+# Somente manual: consome builds do EAS e a branch padrao e master (os gatilhos antigos em `main` nunca rodavam).
+
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/mobile/**"
-      - "packages/shared/**"
-  pull_request:
-    branches: [main]
-    paths:
-      - "apps/mobile/**"
-      - "packages/shared/**"
   workflow_dispatch:
     inputs:
       platform:
