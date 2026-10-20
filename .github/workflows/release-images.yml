@@ -1,0 +1,140 @@
+name: Release images
+
+# Deploy seguro da producao (Hetzner), disparado pelo botao "Run workflow" (so na master).
+# build:  constroi as 3 imagens (api, telegram-bot, remote-mcp) para linux/arm64 num runner Arm nativo, sem compilar
+#         na Hetzner (3,8 GB de RAM); exporta como artefato de 1 dia com o SHA-256.
+# deploy: (opcional) ssh na Hetzner com uma chave que so executa `deploy <commit>`
+#         (deploy/hetzner/deploy-gate.sh -> deploy.sh: backup, migration, app, health, rollback).
+# So publica um commit cujo CI (ci.yml) terminou com sucesso.
+
+on:
+  # Em PRs que mexem no deploy, so valida o build (nao publica artefato nem faz deploy).
+  pull_request:
+    branches: [master]
+    paths:
+      - ".github/workflows/release-images.yml"
+      - "deploy/hetzner/**"
+      - "apps/api/Dockerfile"
+      - "apps/remote-mcp/Dockerfile"
+      - "packages/telegram-bot/Dockerfile"
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Publicar na Hetzner depois do build
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-images-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Em pull_request, github.sha e o commit de merge; o CI roda no commit da cabeca do PR.
+  CI_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    outputs:
+      rev: ${{ steps.release.outputs.rev }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Release name
+        id: release
+        run: echo "rev=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Espera o CI do commit terminar (ate 20 min); so segue com conclusao "success".
+      - name: CI passed for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 40); do
+            read -r status conclusion < <(gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?head_sha=$CI_SHA&per_page=1" \
+              --jq '[.workflow_runs[0].status // "missing", .workflow_runs[0].conclusion // "none"] | @tsv')
+            echo "CI for $CI_SHA: $status / $conclusion"
+            [ "$status" = completed ] && break
+            sleep 30
+          done
+          [ "$status" = completed ] && [ "$conclusion" = success ]
+
+      - name: Build API image
+        run: |
+          docker build -f apps/api/Dockerfile \
+            --build-arg DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build \
+            -t paridade-risco-api:${{ steps.release.outputs.rev }} .
+
+      - name: Build Telegram bot image
+        run: docker build -f packages/telegram-bot/Dockerfile -t paridade-risco-telegram-bot:${{ steps.release.outputs.rev }} packages/telegram-bot
+
+      - name: Build remote-mcp image
+        run: docker build -f apps/remote-mcp/Dockerfile -t paridade-risco-remote-mcp:${{ steps.release.outputs.rev }} .
+
+      - name: Check tooling inside the API image
+        run: |
+          docker run --rm --entrypoint sh paridade-risco-api:${{ steps.release.outputs.rev }} \
+            -c 'test -x /app/node_modules/.bin/drizzle-kit && test -f /app/apps/api/drizzle.config.ts && test -f /app/apps/api/server.js'
+
+      - name: Export
+        run: |
+          rev=${{ steps.release.outputs.rev }}
+          docker save "paridade-risco-api:$rev" "paridade-risco-telegram-bot:$rev" "paridade-risco-remote-mcp:$rev" | gzip -1 > "images-$rev.tar.gz"
+          sha256sum "images-$rev.tar.gz" | tee "images-$rev.tar.gz.sha256"
+          ls -l "images-$rev.tar.gz"
+
+      - uses: actions/upload-artifact@v5
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: images-${{ steps.release.outputs.rev }}
+          path: |
+            images-${{ steps.release.outputs.rev }}.tar.gz
+            images-${{ steps.release.outputs.rev }}.tar.gz.sha256
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: deploy-hetzner
+      cancel-in-progress: false
+    steps:
+      - name: Publish on Hetzner
+        env:
+          DEPLOY_KEY: ${{ secrets.HETZNER_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.HETZNER_KNOWN_HOSTS }}
+          HOST: ${{ secrets.HETZNER_HOST }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "root@$HOST" "deploy ${{ needs.build.outputs.rev }}"
+
+      - name: Public health
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://paridaderisco.blackboxinovacao.com.br/api/health || true)
+            echo "health: $code"
+            [ "$code" = 200 ] && exit 0
+            sleep 10
+          done
+          exit 1
+
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Remote MCP smoke
+        run: npm run smoke:remote-mcp
+        env:
+          MCP_PUBLIC_URL: https://paridaderisco.blackboxinovacao.com.br
