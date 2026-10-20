@@ -1,0 +1,35 @@
+name: CI
+
+# Quality gates em pull requests. O deploy-api.yml roda os mesmos checks, mas so depois do merge
+# e so quando mudam os caminhos monitorados por ele.
+
+on:
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, typecheck, test e build da API
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build API with ephemeral build secret
+        env:
+          BETTER_AUTH_SECRET: build-stage-placeholder-never-used-at-runtime
+        run: npm run build:api
